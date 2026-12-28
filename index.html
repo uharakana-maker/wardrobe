@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ワードローブ棚卸し</title>
+  <style>
+    :root {
+      --bg: #f5f5f2;
+      --card: #ffffff;
+      --text: #1c1e21;
+      --muted: #5f6368;
+      --line: #e2e4e0;
+      --accent: #1f3a2d;
+      --accent-soft: #e6eee9;
+      --warn: #8a4b08;
+      --warn-soft: #fff4e5;
+      --danger: #a61b1b;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding-bottom: 92px;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: rgba(245, 245, 242, 0.94);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--line);
+      padding: 12px 16px;
+    }
+    .header-row {
+      max-width: 720px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 1.1rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+    .header-actions {
+      display: flex;
+      gap: 6px;
+    }
+    button {
+      font: inherit;
+      cursor: pointer;
+      border: 1px solid var(--line);
+      background: var(--card);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      transition: transform 0.05s ease, background 0.15s ease;
+    }
+    button:active { transform: scale(0.98); }
+    button.primary {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    button.wear-btn {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: #c8dcd0;
+      padding: 9px 14px;
+      font-size: 0.9rem;
+    }
+    button.ghost {
+      background: transparent;
+      padding: 6px 10px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+    button.danger-text { color: var(--danger); }
+
+    main {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 14px 16px;
+    }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .stat {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 11px 12px;
+    }
+    .stat-label { font-size: 0.72rem; color: var(--muted); }
+    .stat-val { font-size: 1.15rem; font-weight: 700; margin-top: 2px; }
+
+    .controls {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .controls-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    input, select {
+      font: inherit;
+      font-size: 0.9rem;
+      padding: 9px 11px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: var(--card);
+      color: var(--text);
+      flex: 1;
+      min-width: 120px;
+    }
+
+    .list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .item {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 13px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .item-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .item-name { font-weight: 700; font-size: 1rem; margin: 0; }
+    .item-meta { font-size: 0.82rem; color: var(--muted); margin-top: 2px; }
+    .badges { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .badge {
+      font-size: 0.72rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--bg);
+      color: var(--muted);
+      border: 1px solid var(--line);
+    }
+    .badge.dormant {
+      background: var(--warn-soft);
+      color: var(--warn);
+      border-color: #f3d2a2;
+      font-weight: 600;
+    }
+    .item-metrics {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      font-size: 0.85rem;
+      color: var(--text);
+    }
+    .item-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding-top: 4px;
+      border-top: 1px dashed var(--line);
+    }
+    .item-actions-right { display: flex; gap: 4px; }
+
+    .fab-wrap {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      z-index: 20;
+    }
+    .fab {
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.16);
+      padding: 13px 18px;
+      border-radius: 999px;
+      font-size: 0.95rem;
+    }
+
+    dialog {
+      width: min(94vw, 480px);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 18px;
+      background: var(--card);
+      color: var(--text);
+    }
+    dialog::backdrop { background: rgba(0, 0, 0, 0.45); }
+    .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+    .field label { font-size: 0.8rem; color: var(--muted); font-weight: 600; }
+    .dialog-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 14px;
+    }
+    .io-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 18px;
+      font-size: 0.82rem;
+    }
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      padding: 36px 16px;
+      background: var(--card);
+      border: 1px dashed var(--line);
+      border-radius: var(--radius);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-row">
+      <h1>ワードローブ棚卸し</h1>
+      <div class="header-actions">
+        <button id="exportBtn" type="button">JSON出力</button>
+        <button id="importBtn" type="button">読込</button>
+        <input id="importFile" type="file" accept="application/json" hidden />
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="stats" aria-label="集計">
+      <div class="stat">
+        <div class="stat-label">総アイテム / 休眠</div>
+        <div class="stat-val" id="statCounts">0 / 0</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">購入総額</div>
+        <div class="stat-val" id="statTotalPrice">¥0</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">平均1回単価</div>
+        <div class="stat-val" id="statAvgCpw">¥0</div>
+      </div>
+    </section>
+
+    <section class="controls">
+      <div class="controls-row">
+        <input id="searchInput" type="search" placeholder="名前・ブランド・産地で検索" />
+      </div>
+      <div class="controls-row">
+        <select id="categoryFilter">
+          <option value="">全カテゴリ</option>
+          <option value="ボトムス">ボトムス</option>
+          <option value="トップス">トップス</option>
+          <option value="アウター">アウター</option>
+          <option value="シューズ">シューズ</option>
+          <option value="小物">小物</option>
+        </select>
+        <select id="sortSelect">
+          <option value="wear_asc">着用回数が少ない順</option>
+          <option value="cpw_desc">1回単価が高い順</option>
+          <option value="last_asc">最終着用が古い順</option>
+          <option value="price_desc">購入価格が高い順</option>
+        </select>
+      </div>
+    </section>
+
+    <section class="list" id="itemList"></section>
+
+    <div class="io-row">
+      <button id="resetSampleBtn" type="button" class="ghost">サンプルデータに戻す</button>
+    </div>
+  </main>
+
+  <div class="fab-wrap">
+    <button id="addBtn" type="button" class="primary fab">＋ 服を追加</button>
+  </div>
+
+  <dialog id="itemDialog">
+    <form id="itemForm" method="dialog">
+      <h2 id="dialogTitle" style="margin:0 0 12px;font-size:1.05rem;">服を追加</h2>
+      <input type="hidden" id="itemId" />
+      <div class="field">
+        <label for="nameInput">名前 *</label>
+        <input id="nameInput" required placeholder="例：はたやパンツ" />
+      </div>
+      <div class="field">
+        <label for="categoryInput">カテゴリ</label>
+        <select id="categoryInput">
+          <option value="ボトムス">ボトムス</option>
+          <option value="トップス">トップス</option>
+          <option value="アウター">アウター</option>
+          <option value="シューズ">シューズ</option>
+          <option value="小物">小物</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="brandInput">ブランド</label>
+        <input id="brandInput" placeholder="例：新見本工場" />
+      </div>
+      <div class="field">
+        <label for="originInput">産地</label>
+        <input id="originInput" list="originList" placeholder="例：尾州、知多、遠州、久留米" />
+        <datalist id="originList">
+          <option value="尾州"></option>
+          <option value="知多"></option>
+          <option value="遠州"></option>
+          <option value="久留米"></option>
+          <option value="岡山"></option>
+          <option value="奈良"></option>
+        </datalist>
+      </div>
+      <div class="field">
+        <label for="priceInput">購入価格（円）</label>
+        <input id="priceInput" type="number" min="0" step="100" value="0" />
+      </div>
+      <div class="field">
+        <label for="wearCountInput">着用回数</label>
+        <input id="wearCountInput" type="number" min="0" step="1" value="0" />
+      </div>
+      <div class="field">
+        <label for="lastWornInput">最終着用日</label>
+        <input id="lastWornInput" type="date" />
+      </div>
+      <div class="dialog-actions">
+        <button type="button" id="cancelBtn">キャンセル</button>
+        <button type="submit" class="primary">保存</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script>
+    const STORAGE_KEY = "wardrobe_inventory_v1";
+    const SAMPLE_ITEMS = [
+      { id: "1", name: "バルーンパンツ 彩紬", category: "ボトムス", brand: "OSOCU", origin: "尾州", price: 24200, wearCount: 14, lastWorn: "2026-12-20" },
+      { id: "2", name: "知多木綿さしこパンツ", category: "ボトムス", brand: "国内クラフト", origin: "知多", price: 19800, wearCount: 2, lastWorn: "2026-10-05" },
+      { id: "3", name: "ミルドサキソニー パンツ", category: "ボトムス", brand: "新見本工場", origin: "岡山", price: 26400, wearCount: 0, lastWorn: "" }
+    ];
+
+    let items = loadItems();
+
+    function loadItems() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(SAMPLE_ITEMS));
+          return structuredClone(SAMPLE_ITEMS);
+        }
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveItems() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    }
+
+    function todayStr() {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    }
+
+    function fmtYen(n) {
+      return "¥" + Number(n || 0).toLocaleString("ja-JP");
+    }
+
+    function cpw(item) {
+      const price = Number(item.price || 0);
+      const count = Number(item.wearCount || 0);
+      if (price <= 0) return 0;
+      return count > 0 ? Math.round(price / count) : price;
+    }
+
+    function render() {
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      const cat = document.getElementById("categoryFilter").value;
+      const sort = document.getElementById("sortSelect").value;
+
+      const filtered = items
+        .filter((it) => {
+          if (cat && it.category !== cat) return false;
+          if (!q) return true;
+          return [it.name, it.brand, it.origin, it.category]
+            .some((v) => String(v || "").toLowerCase().includes(q));
+        })
+        .sort((a, b) => {
+          if (sort === "wear_asc") return (a.wearCount || 0) - (b.wearCount || 0);
+          if (sort === "cpw_desc") return cpw(b) - cpw(a);
+          if (sort === "last_asc") return (a.lastWorn || "0000-00-00").localeCompare(b.lastWorn || "0000-00-00");
+          if (sort === "price_desc") return (b.price || 0) - (a.price || 0);
+          return 0;
+        });
+
+      const dormantCount = items.filter((it) => (it.wearCount || 0) <= 1).length;
+      const totalPrice = items.reduce((s, it) => s + Number(it.price || 0), 0);
+      const totalWears = items.reduce((s, it) => s + Number(it.wearCount || 0), 0);
+      const avgCpw = totalWears > 0 ? Math.round(totalPrice / totalWears) : 0;
+
+      document.getElementById("statCounts").textContent = `${items.length} / ${dormantCount}`;
+      document.getElementById("statTotalPrice").textContent = fmtYen(totalPrice);
+      document.getElementById("statAvgCpw").textContent = fmtYen(avgCpw);
+
+      const listEl = document.getElementById("itemList");
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div class="empty">該当する服がありません。「＋ 服を追加」から登録してください。</div>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map((it) => {
+        const count = Number(it.wearCount || 0);
+        const isDormant = count <= 1;
+        const unitCost = count > 0 ? `${fmtYen(cpw(it))}/回` : `未着用(${fmtYen(it.price)})`;
+        return `
+          <article class="item">
+            <div class="item-top">
+              <div>
+                <h3 class="item-name">${esc(it.name)}</h3>
+                <div class="item-meta">${esc(it.brand || "ブランド未設定")} ・ ${esc(it.origin || "産地未設定")}</div>
+              </div>
+              <div class="badges">
+                <span class="badge">${esc(it.category || "その他")}</span>
+                ${isDormant ? `<span class="badge dormant">休眠候補</span>` : ""}
+              </div>
+            </div>
+            <div class="item-metrics">
+              <span>着用: <strong>${count}回</strong></span>
+              <span>購入: ${fmtYen(it.price)}</span>
+              <span>単価: ${unitCost}</span>
+              <span>最終: ${it.lastWorn || "—"}</span>
+            </div>
+            <div class="item-actions">
+              <button type="button" class="wear-btn" data-wear="${it.id}">＋1 着用</button>
+              <div class="item-actions-right">
+                <button type="button" class="ghost" data-edit="${it.id}">編集</button>
+                <button type="button" class="ghost danger-text" data-del="${it.id}">削除</button>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    function esc(s) {
+      return String(s ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;");
+    }
+
+    const dialog = document.getElementById("itemDialog");
+    const form = document.getElementById("itemForm");
+
+    function openDialog(item = null) {
+      document.getElementById("dialogTitle").textContent = item ? "服を編集" : "服を追加";
+      document.getElementById("itemId").value = item?.id || "";
+      document.getElementById("nameInput").value = item?.name || "";
+      document.getElementById("categoryInput").value = item?.category || "ボトムス";
+      document.getElementById("brandInput").value = item?.brand || "";
+      document.getElementById("originInput").value = item?.origin || "";
+      document.getElementById("priceInput").value = item?.price ?? 0;
+      document.getElementById("wearCountInput").value = item?.wearCount ?? 0;
+      document.getElementById("lastWornInput").value = item?.lastWorn || "";
+      dialog.showModal();
+    }
+
+    document.getElementById("addBtn").addEventListener("click", () => openDialog(null));
+    document.getElementById("cancelBtn").addEventListener("click", () => dialog.close());
+
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const id = document.getElementById("itemId").value || String(Date.now());
+      const nextItem = {
+        id,
+        name: document.getElementById("nameInput").value.trim(),
+        category: document.getElementById("categoryInput").value,
+        brand: document.getElementById("brandInput").value.trim(),
+        origin: document.getElementById("originInput").value.trim(),
+        price: Number(document.getElementById("priceInput").value || 0),
+        wearCount: Number(document.getElementById("wearCountInput").value || 0),
+        lastWorn: document.getElementById("lastWornInput").value || ""
+      };
+      const idx = items.findIndex((it) => it.id === id);
+      if (idx >= 0) items[idx] = nextItem;
+      else items.unshift(nextItem);
+      saveItems();
+      dialog.close();
+      render();
+    });
+
+    document.getElementById("itemList").addEventListener("click", (e) => {
+      const btn = e.target.closest("button");
+      if (!btn) return;
+      if (btn.dataset.wear) {
+        const it = items.find((x) => x.id === btn.dataset.wear);
+        if (!it) return;
+        it.wearCount = Number(it.wearCount || 0) + 1;
+        it.lastWorn = todayStr();
+        saveItems();
+        render();
+      } else if (btn.dataset.edit) {
+        const it = items.find((x) => x.id === btn.dataset.edit);
+        if (it) openDialog(it);
+      } else if (btn.dataset.del) {
+        if (!confirm("このアイテムを削除しますか？")) return;
+        items = items.filter((x) => x.id !== btn.dataset.del);
+        saveItems();
+        render();
+      }
+    });
+
+    ["searchInput", "categoryFilter", "sortSelect"].forEach((id) => {
+      document.getElementById(id).addEventListener("input", render);
+      document.getElementById(id).addEventListener("change", render);
+    });
+
+    document.getElementById("exportBtn").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(items, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `wardrobe-${todayStr()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    const importFile = document.getElementById("importFile");
+    document.getElementById("importBtn").addEventListener("click", () => importFile.click());
+    importFile.addEventListener("change", async () => {
+      const file = importFile.files?.[0];
+      if (!file) return;
+      try {
+        const data = JSON.parse(await file.text());
+        if (!Array.isArray(data)) throw new Error("invalid");
+        items = data;
+        saveItems();
+        render();
+        alert("読み込みました。");
+      } catch {
+        alert("JSONファイルの形式が正しくありません。");
+      } finally {
+        importFile.value = "";
+      }
+    });
+
+    document.getElementById("resetSampleBtn").addEventListener("click", () => {
+      if (!confirm("現在のデータをサンプルデータで上書きしますか？")) return;
+      items = structuredClone(SAMPLE_ITEMS);
+      saveItems();
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>
