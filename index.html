@@ -284,7 +284,7 @@
     <section class="list" id="itemList"></section>
 
     <div class="io-row">
-      <button id="resetSampleBtn" type="button" class="ghost">サンプルデータに戻す</button>
+      <button id="resetSampleBtn" type="button" class="ghost">データを空にする</button>
     </div>
   </main>
 
@@ -298,7 +298,7 @@
       <input type="hidden" id="itemId" />
       <div class="field">
         <label for="nameInput">名前 *</label>
-        <input id="nameInput" required placeholder="例：はたやパンツ" />
+        <input id="nameInput" required placeholder="例：ウールトラウザー" />
       </div>
       <div class="field">
         <label for="categoryInput">カテゴリ</label>
@@ -312,19 +312,11 @@
       </div>
       <div class="field">
         <label for="brandInput">ブランド</label>
-        <input id="brandInput" placeholder="例：新見本工場" />
+        <input id="brandInput" placeholder="例：ブランド名" />
       </div>
       <div class="field">
         <label for="originInput">産地</label>
-        <input id="originInput" list="originList" placeholder="例：尾州、知多、遠州、久留米" />
-        <datalist id="originList">
-          <option value="尾州"></option>
-          <option value="知多"></option>
-          <option value="遠州"></option>
-          <option value="久留米"></option>
-          <option value="岡山"></option>
-          <option value="奈良"></option>
-        </datalist>
+        <input id="originInput" placeholder="例：国内、海外など" />
       </div>
       <div class="field">
         <label for="priceInput">購入価格（円）</label>
@@ -347,11 +339,7 @@
 
   <script>
     const STORAGE_KEY = "wardrobe_inventory_v1";
-    const SAMPLE_ITEMS = [
-      { id: "1", name: "バルーンパンツ 彩紬", category: "ボトムス", brand: "OSOCU", origin: "尾州", price: 24200, wearCount: 14, lastWorn: "2026-12-20" },
-      { id: "2", name: "知多木綿さしこパンツ", category: "ボトムス", brand: "国内クラフト", origin: "知多", price: 19800, wearCount: 2, lastWorn: "2026-10-05" },
-      { id: "3", name: "ミルドサキソニー パンツ", category: "ボトムス", brand: "新見本工場", origin: "岡山", price: 26400, wearCount: 0, lastWorn: "" }
-    ];
+    const SAMPLE_ITEMS = [];
 
     let items = loadItems();
 
@@ -360,7 +348,7 @@
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(SAMPLE_ITEMS));
-          return structuredClone(SAMPLE_ITEMS);
+          return [];
         }
         const parsed = JSON.parse(raw);
         return Array.isArray(parsed) ? parsed : [];
@@ -565,8 +553,8 @@
     });
 
     document.getElementById("resetSampleBtn").addEventListener("click", () => {
-      if (!confirm("現在のデータをサンプルデータで上書きしますか？")) return;
-      items = structuredClone(SAMPLE_ITEMS);
+      if (!confirm("現在のデータをすべて空にしますか？")) return;
+      items = [];
       saveItems();
       render();
     });
