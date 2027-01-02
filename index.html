@@ -261,7 +261,7 @@
 
     <section class="controls">
       <div class="controls-row">
-        <input id="searchInput" type="search" placeholder="名前・ブランド・産地で検索" />
+        <input id="searchInput" type="search" placeholder="名前・ブランド・産地・購入時期で検索" />
       </div>
       <div class="controls-row">
         <select id="categoryFilter">
@@ -315,8 +315,13 @@
         <input id="brandInput" placeholder="例：ブランド名" />
       </div>
       <div class="field">
-        <label for="originInput">産地</label>
-        <input id="originInput" placeholder="例：国内、海外など" />
+        <label for="originInput">産地（過去の入力から選択・自由入力可）</label>
+        <input id="originInput" list="originList" autocomplete="off" placeholder="入力または候補から選択" />
+        <datalist id="originList"></datalist>
+      </div>
+      <div class="field">
+        <label for="purchasedAtInput">購入時期</label>
+        <input id="purchasedAtInput" type="month" />
       </div>
       <div class="field">
         <label for="priceInput">購入価格（円）</label>
@@ -361,6 +366,19 @@
       localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
     }
 
+    function syncOriginOptions() {
+      const datalist = document.getElementById("originList");
+      const origins = [...new Set(
+        items
+          .map((it) => String(it.origin || "").trim())
+          .filter(Boolean)
+      )].sort((a, b) => a.localeCompare(b, "ja"));
+
+      datalist.innerHTML = origins
+        .map((origin) => `<option value="${esc(origin)}"></option>`)
+        .join("");
+    }
+
     function todayStr() {
       const d = new Date();
       const y = d.getFullYear();
@@ -381,6 +399,8 @@
     }
 
     function render() {
+      syncOriginOptions();
+
       const q = document.getElementById("searchInput").value.trim().toLowerCase();
       const cat = document.getElementById("categoryFilter").value;
       const sort = document.getElementById("sortSelect").value;
@@ -389,7 +409,7 @@
         .filter((it) => {
           if (cat && it.category !== cat) return false;
           if (!q) return true;
-          return [it.name, it.brand, it.origin, it.category]
+          return [it.name, it.brand, it.origin, it.purchasedAt, it.category]
             .some((v) => String(v || "").toLowerCase().includes(q));
         })
         .sort((a, b) => {
@@ -435,6 +455,7 @@
               <span>着用: <strong>${count}回</strong></span>
               <span>購入: ${fmtYen(it.price)}</span>
               <span>単価: ${unitCost}</span>
+              <span>購入時期: ${esc(it.purchasedAt || "—")}</span>
               <span>最終: ${it.lastWorn || "—"}</span>
             </div>
             <div class="item-actions">
@@ -461,12 +482,14 @@
     const form = document.getElementById("itemForm");
 
     function openDialog(item = null) {
+      syncOriginOptions();
       document.getElementById("dialogTitle").textContent = item ? "服を編集" : "服を追加";
       document.getElementById("itemId").value = item?.id || "";
       document.getElementById("nameInput").value = item?.name || "";
       document.getElementById("categoryInput").value = item?.category || "ボトムス";
       document.getElementById("brandInput").value = item?.brand || "";
       document.getElementById("originInput").value = item?.origin || "";
+      document.getElementById("purchasedAtInput").value = item?.purchasedAt || "";
       document.getElementById("priceInput").value = item?.price ?? 0;
       document.getElementById("wearCountInput").value = item?.wearCount ?? 0;
       document.getElementById("lastWornInput").value = item?.lastWorn || "";
@@ -485,6 +508,7 @@
         category: document.getElementById("categoryInput").value,
         brand: document.getElementById("brandInput").value.trim(),
         origin: document.getElementById("originInput").value.trim(),
+        purchasedAt: document.getElementById("purchasedAtInput").value || "",
         price: Number(document.getElementById("priceInput").value || 0),
         wearCount: Number(document.getElementById("wearCountInput").value || 0),
         lastWorn: document.getElementById("lastWornInput").value || ""
